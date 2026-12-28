@@ -1,0 +1,5 @@
+Ticker,Price,Change,ChangePercent,Volume,QuoteTime,DelayNote
+NSE:RELIANCE,=IFERROR(GOOGLEFINANCE($A2,"price"),""),=IFERROR(GOOGLEFINANCE($A2,"change"),""),=IFERROR(GOOGLEFINANCE($A2,"changepct"),""),=IFERROR(GOOGLEFINANCE($A2,"volume"),""),=IFERROR(GOOGLEFINANCE($A2,"tradetime"),""),May be delayed up to 20 minutes
+NSE:TCS,=IFERROR(GOOGLEFINANCE($A3,"price"),""),=IFERROR(GOOGLEFINANCE($A3,"change"),""),=IFERROR(GOOGLEFINANCE($A3,"changepct"),""),=IFERROR(GOOGLEFINANCE($A3,"volume"),""),=IFERROR(GOOGLEFINANCE($A3,"tradetime"),""),May be delayed up to 20 minutes
+NSE:INFY,=IFERROR(GOOGLEFINANCE($A4,"price"),""),=IFERROR(GOOGLEFINANCE($A4,"change"),""),=IFERROR(GOOGLEFINANCE($A4,"changepct"),""),=IFERROR(GOOGLEFINANCE($A4,"volume"),""),=IFERROR(GOOGLEFINANCE($A4,"tradetime"),""),May be delayed up to 20 minutes
+NSE:HDFCBANK,=IFERROR(GOOGLEFINANCE($A5,"price"),""),=IFERROR(GOOGLEFINANCE($A5,"change"),""),=IFERROR(GOOGLEFINANCE($A5,"changepct"),""),=IFERROR(GOOGLEFINANCE($A5,"changepct"),""),=IFERROR(GOOGLEFINANCE($A5,"volume"),""),=IFERROR(GOOGLEFINANCE($A5,"tradetime"),""),May be delayed up to 20 minutes
