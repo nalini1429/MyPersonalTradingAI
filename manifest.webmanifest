@@ -1,0 +1,9 @@
+{
+  "name": "MyPersonalTradingAI",
+  "short_name": "TradingAI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Mobile trading research dashboard; manual orders only."
+}
