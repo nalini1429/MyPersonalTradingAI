@@ -22,6 +22,7 @@
 <button class="tab" data-tab="quotes">Google Sheets quotes</button>
 <button class="tab" data-tab="options">Options risk</button>
 <button class="tab" data-tab="nifty">NIFTY options engine</button>
+<button class="tab" data-tab="technical">Technical analysis</button>
 <button class="tab" data-tab="watchlist">Watchlist</button>
 <button class="tab" data-tab="journal">Trade journal</button>
 <button class="tab" data-tab="news">News intelligence</button>
@@ -92,6 +93,19 @@
 <li><span class="dot amber"></span>Max pain is an expiry-payoff calculation using current OI, not a reliable price forecast.</li>
 <li><span class="dot red"></span>OI and volume are a snapshot. They can change rapidly during market hours.</li>
 </ul></article>
+</section>
+<section class="panel" id="tab-technical">
+<div class="section-heading"><div><div class="eyebrow">CSV-BASED PRICE RESEARCH</div><h2>Technical analysis workspace</h2></div><span class="pill amber">Imported data only</span></div>
+<div class="notice warning compact"><strong>No live feed</strong><p>Import an OHLC CSV exported from a source you are permitted to use. Required columns: date, open, high, low, close; volume is optional. This tool calculates indicators only and does not generate a buy/sell instruction. Confirm all values independently.</p></div>
+<article class="card">
+<label>Instrument name<input id="taSymbol" value="NIFTY" maxlength="40" placeholder="NIFTY or stock symbol"></label>
+<label class="upload-label">Import OHLC CSV<input id="taCsvFile" type="file" accept=".csv,text/csv"></label>
+<p id="taStatus" class="status-line" aria-live="polite">No OHLC data loaded.</p>
+<div class="metric-row"><span>Rows loaded</span><strong id="taRows">0</strong></div>
+<div class="metric-row"><span>Latest candle</span><strong id="taLastDate">Not available</strong></div>
+</article>
+<div id="taResults" class="grid two"><article class="card"><p class="muted">Import at least 60 daily or intraday candles to calculate the full indicator set.</p></article></div>
+<article class="card"><h3>Indicator interpretation</h3><p class="muted small">RSI, moving averages, MACD and ATR are descriptive indicators, not predictive guarantees. This workspace does not know whether the CSV is complete, adjusted or exchange-authoritative. For options, analyse the underlying separately and verify the option contract premium, liquidity and spread in ICICI Direct.</p></article>
 </section>
 <section class="panel" id="tab-watchlist">
 <div class="section-heading"><div><div class="eyebrow">LOCAL RESEARCH LIST</div><h2>Opportunity watchlist</h2></div><span class="pill success">Saved on this device</span></div>
