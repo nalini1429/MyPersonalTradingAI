@@ -26,14 +26,13 @@ This public static site contains no personal capital figures or broker credentia
 
 ## Publish using GitHub Pages
 1. Open repository Settings → Pages.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Open the Actions tab and select **Deploy static trading dashboard to GitHub Pages**.
-4. If the workflow has not started, choose **Run workflow** and select the main branch.
-5. Wait for a successful deployment.
-6. The site should be available at https://nalini1429.github.io/MyPersonalTradingAI/ .
-7. Open the URL in Chrome and use the menu → Add to Home screen.
+2. Under Build and deployment, choose Deploy from a branch.
+3. Select branch main and folder /(root), then click Save.
+4. Wait for GitHub Pages to finish publishing.
+5. Open https://nalini1429.github.io/MyPersonalTradingAI/ in Chrome.
+6. Use Chrome's menu → Add to Home screen.
 
-The website itself is public. Do not publish personal financial documents or confidential data.
+The website is public. Do not publish personal financial documents or confidential data.
 
 ## Current limitations
 - No automatic news crawling.
