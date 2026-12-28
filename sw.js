@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-personal-trading-ai-v6";
+const CACHE_NAME = "my-personal-trading-ai-v7";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./technical-analysis.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
