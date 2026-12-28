@@ -8,7 +8,7 @@ A static, phone-first research tool. It is **not** a broker terminal, a guarante
 - Google Sheets quote CSV import.
 - Manual option premium risk calculator.
 - GDELT DOC news discovery for India-related and global market headlines.
-- NIFTY option-chain CSV import and snapshot analysis: PCR, largest call/put OI strikes, nearest ATM, volume totals and estimated max pain.
+- NIFTY option-chain CSV import and snapshot analysis: PCR, largest call/put OI strikes, nearest ATM, volume totals and estimated max pain.\n- OHLC CSV technical-analysis workspace: SMA 20/50, EMA 20/50, RSI 14, MACD and ATR 14.
 - PWA service worker and manifest.
 
 ## News intelligence
