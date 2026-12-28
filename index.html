@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <meta name="description" content="Private, phone-first trading research dashboard. Manual trading only." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>MyPersonalTradingAI</title>
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">PERSONAL MARKET RESEARCH</div><h1>MyPersonalTradingAI</h1></div>
+    <span id="marketBadge" class="pill neutral">Research mode</span>
+  </header>
+  <main>
+    <section class="notice warning"><strong>Data and risk notice</strong><p>This starter app does not have a broker connection or a live market feed. Google Finance through Sheets can be delayed by up to 20 minutes and does not provide option-chain data. Never use delayed or unverified values to execute an intraday trade.</p></section>
+    <section class="kpis">
+      <article class="kpi"><span>Total capital</span><strong id="totalCapital">Not set</strong></article>
+      <article class="kpi"><span>NIFTY options budget</span><strong id="optionsBudget">Not set</strong></article>
+      <article class="kpi"><span>Daily loss limit</span><strong id="dailyLossLimit">Not set</strong></article>
+      <article class="kpi"><span>Current daily P&amp;L</span><strong id="dailyPnl">₹0.00</strong></article>
+    </section>
+    <section class="notice warning compact" id="allocationNotice"><strong>Set your private trading profile</strong><p>Enter your capital and risk limits in Settings. These values are saved only in this browser on this device; they are not written into the public project files or sent to a server.</p></section>
+    <nav class="tabs" aria-label="Dashboard sections">
+      <button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="quotes">Google Sheets quotes</button><button class="tab" data-tab="options">Options risk</button><button class="tab" data-tab="news">News sources</button><button class="tab" data-tab="settings">Settings</button>
+    </nav>
+    <section class="panel active" id="tab-overview">
+      <div class="section-heading"><div><div class="eyebrow">TODAY</div><h2>Trading dashboard</h2></div><span class="pill neutral" id="dateStamp">Local date</span></div>
+      <div class="grid two">
+        <article class="card"><h3>Trading permissions</h3><ul class="checklist">
+          <li><span class="dot green"></span> NIFTY CE / PE research</li><li><span class="dot amber"></span> Stock options: watch-only (₹0 allocated)</li><li><span class="dot amber"></span> MTF: research-only (₹0 allocated)</li><li><span class="dot green"></span> Delivery research</li><li><span class="dot red"></span> Automated orders disabled</li>
+        </ul></article>
+        <article class="card"><h3>Risk controls</h3>
+          <div class="metric-row"><span>Maximum loss per trade</span><strong id="perTradeLossLimit">Not set</strong></div><div class="metric-row"><span>Maximum daily loss</span><strong id="dailyLossLimitCard">Not set</strong></div><div class="metric-row"><span>Max simultaneous deployment</span><strong id="maxDeployment">Not set</strong></div><div class="metric-row"><span>Overnight options</span><strong>No</strong></div>
+          <p class="muted small">A loss reaching the daily limit means no new entries for the rest of that session.</p>
+        </article>
+      </div>
+      <article class="card"><div class="section-heading"><h3>Daily P&amp;L tracker</h3><span class="muted small">Manual entry</span></div>
+        <label for="pnlInput">Today's realised + open P&amp;L (₹)</label><div class="input-row"><input id="pnlInput" type="number" step="0.01" value="0" inputmode="decimal" /><button id="savePnl" class="primary">Save</button></div><p id="riskState" class="status-line">Risk limit not reached.</p>
+      </article>
+      <article class="card"><h3>How to use this version</h3><ol class="steps">
+        <li>Set up the Google Sheets watchlist in the included guide.</li><li>Download the Quotes tab as CSV from Google Sheets.</li><li>Import that CSV in the Google Sheets quotes tab below.</li><li>Enter option-chain values from a source you verify separately. Google Finance does not supply options data.</li><li>Use the app as a research checklist; place every order manually in ICICI Direct.</li>
+      </ol></article>
+    </section>
+    <section class="panel" id="tab-quotes">
+      <div class="section-heading"><div><div class="eyebrow">GOOGLE FINANCE VIA SHEETS</div><h2>Stock quote watchlist</h2></div><span class="pill amber">May be delayed</span></div>
+      <p class="muted">There is no official Google Finance developer API. This version uses Google Sheets' built-in <code>GOOGLEFINANCE()</code> formulas. Quotes may be delayed by up to 20 minutes, and exchange coverage varies.</p>
+      <div class="card"><h3>Import quotes CSV</h3><p class="small muted">In Google Sheets, use File → Download → Comma-separated values (.csv) for the Quotes tab, then select that file here.</p><input id="csvFile" type="file" accept=".csv,text/csv" /><p id="importStatus" class="status-line" aria-live="polite">No quote file imported yet.</p></div>
+      <div class="card table-card"><div class="table-head"><h3>Imported quotes</h3><button id="clearQuotes" class="ghost">Clear</button></div><div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Price</th><th>Change %</th><th>Volume</th><th>Quote time</th></tr></thead><tbody id="quotesBody"><tr><td colspan="5" class="empty">No data imported. Do not assume prices are live.</td></tr></tbody></table></div></div>
+      <div class="card"><h3>Quick links</h3><div class="link-list"><a href="https://www.google.com/finance/" target="_blank" rel="noopener">Open Google Finance <span>↗</span></a><a href="https://docs.google.com/spreadsheets/create" target="_blank" rel="noopener">Create Google Sheet <span>↗</span></a><a href="https://support.google.com/docs/answer/3093281" target="_blank" rel="noopener">Google GOOGLEFINANCE help <span>↗</span></a></div></div>
+    </section>
+    <section class="panel" id="tab-options">
+      <div class="section-heading"><div><div class="eyebrow">MANUAL SNAPSHOT ONLY</div><h2>Options risk calculator</h2></div><span class="pill neutral">No live chain</span></div>
+      <div class="notice warning compact"><strong>Do not use Google Finance for option quotes.</strong><p>Enter contract details from a current, verified option chain and confirm them on ICICI Direct before making any decision.</p></div>
+      <article class="card form-grid">
+        <label>Underlying<input id="underlying" value="NIFTY" /></label><label>Option type<select id="optionType"><option>CE</option><option>PE</option></select></label><label>Strike<input id="strike" type="number" placeholder="e.g. 26000" inputmode="numeric" /></label><label>Expiry<input id="expiry" type="date" /></label><label>Entry premium (₹)<input id="entryPremium" type="number" step="0.05" inputmode="decimal" /></label><label>Stop premium (₹)<input id="stopPremium" type="number" step="0.05" inputmode="decimal" /></label><label>Lot size<input id="lotSize" type="number" min="1" placeholder="Verify current lot size" inputmode="numeric" /></label><label>Planned lots<input id="plannedLots" type="number" min="1" value="1" inputmode="numeric" /></label>
+      </article>
+      <button id="calculateRisk" class="primary full">Calculate estimated risk</button><div class="card result-card" id="riskResult" aria-live="polite"><p class="muted">Enter verified contract information and calculate to see estimated premium risk.</p></div><p class="muted small">Calculation excludes brokerage, taxes, slippage and gaps. Actual losses can exceed the planned stop due to execution and market gaps.</p>
+    </section>
+    <section class="panel" id="tab-settings">
+      <div class="section-heading"><div><div class="eyebrow">PRIVATE TO THIS BROWSER</div><h2>Trading settings</h2></div><span class="pill success">Local only</span></div>
+      <div class="notice warning compact"><strong>Privacy note</strong><p>Settings are stored in this browser's local storage. They are not uploaded to GitHub or a server. Anyone with access to this unlocked browser profile may be able to view them. Do not enter broker credentials or account identifiers.</p></div>
+      <article class="card form-grid">
+        <label>Total capital (₹)<input id="settingTotalCapital" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label><label>NIFTY options allocation (₹)<input id="settingNiftyBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label><label>Stock options allocation (₹)<input id="settingStockBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 if none" /></label><label>MTF allocation (₹)<input id="settingMtfBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 if none" /></label><label>Delivery allocation (₹)<input id="settingDeliveryBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label><label>Maximum loss per trade (₹)<input id="settingPerTradeLoss" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label><label>Maximum daily loss (₹)<input id="settingDailyLoss" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label><label>Maximum simultaneous deployment (₹)<input id="settingMaxDeployment" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter amount" /></label>
+      </article>
+      <button id="saveSettings" class="primary full">Save settings on this device</button><p id="settingsStatus" class="status-line" aria-live="polite">No private settings saved yet.</p>
+      <article class="card"><h3>Important allocation check</h3><p class="muted small">Do not count the same rupees twice. If delivery and options allocations overlap, keep your maximum simultaneous deployment within the actual available cash. The app does not automatically add allocation figures together.</p></article>
+    </section>
+    <section class="panel" id="tab-news">
+      <div class="section-heading"><div><div class="eyebrow">INDIA FIRST</div><h2>Market news desk</h2></div><span class="pill neutral">Source links</span></div>
+      <p class="muted">This starter version provides trusted source links. It does not claim to run a permanent background news monitor or automatically verify every headline.</p>
+      <div class="card link-list"><a href="https://www.nseindia.com/companies-listing/corporate-filings-announcements" target="_blank" rel="noopener">NSE corporate announcements <span>↗</span></a><a href="https://www.bseindia.com/corporates/ann.html" target="_blank" rel="noopener">BSE corporate announcements <span>↗</span></a><a href="https://www.rbi.org.in/" target="_blank" rel="noopener">Reserve Bank of India <span>↗</span></a><a href="https://www.sebi.gov.in/" target="_blank" rel="noopener">SEBI <span>↗</span></a><a href="https://pib.gov.in/" target="_blank" rel="noopener">Press Information Bureau <span>↗</span></a><a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">GDELT global news project <span>↗</span></a><a href="https://www.google.com/finance/" target="_blank" rel="noopener">Google Finance markets <span>↗</span></a></div>
+      <article class="card"><h3>News review checklist</h3><ul class="checklist"><li><span class="dot amber"></span> Check publication time and actual event date.</li><li><span class="dot amber"></span> Prefer exchange filings and original company announcements.</li><li><span class="dot amber"></span> Separate confirmed facts from opinion and rumour.</li><li><span class="dot amber"></span> Check whether the news is already reflected in price.</li></ul></article>
+    </section>
+    <footer><p>MyPersonalTradingAI · Personal research tool · Manual orders only</p><p class="tiny">No broker connection. No guaranteed live data. No financial advice. Verify all figures and exchange rules independently.</p></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
