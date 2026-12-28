@@ -1,0 +1,14 @@
+Google Finance connection method
+
+There is no official Google Finance REST/developer API. This project uses the built-in GOOGLEFINANCE() function in Google Sheets as a limited quote source for supported tickers. Export the formula results as CSV and import that snapshot into the PWA.
+
+This is not an automatic API connection. It avoids scraping Google Finance pages, third-party API keys, private OAuth tokens and exposing Google account credentials.
+
+Known limitations:
+- Quotes may be delayed up to 20 minutes.
+- Coverage does not include all markets or symbols.
+- Historical values cannot be accessed using Sheets API or Apps Script.
+- Google describes the data as informational, not for trading purposes/advice.
+- No options chain or NIFTY option premium feed is provided.
+
+Use google-sheets-bridge/GoogleFinance_Watchlist_Template.csv. Export the Quotes tab as CSV and import it into the dashboard.
