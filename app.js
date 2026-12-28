@@ -15,7 +15,19 @@ function todayIST() {
 }
 function loadState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const current = localStorage.getItem(STORAGE_KEY);
+    let saved;
+    if (current) {
+      saved = JSON.parse(current) || {};
+    } else {
+      // Migrate previously saved local settings from the earlier dashboard version.
+      const legacy = JSON.parse(localStorage.getItem("myPersonalTradingAI_v2") || "{}") || {};
+      saved = {
+        profile: legacy.profile || {},
+        quotes: Array.isArray(legacy.quotes) ? legacy.quotes : [],
+        dailyPnl: 0
+      };
+    }
     const sameDay = saved.dailyDate === today;
     return {
       dailyDate: today,
@@ -261,7 +273,7 @@ function renderQuotes() {
   ).join("");
   byId("quoteImportedAt").textContent = state.quotesImportedAt
     ? "CSV imported on this device: " + new Date(state.quotesImportedAt).toLocaleString("en-IN")
-    : "Imported quote snapshot.";
+    : "Import date unknown for this snapshot. Re-import before relying on these values.";
 }
 function clearQuotes() {
   if (!confirm("Clear imported quote data from this browser?")) return;
