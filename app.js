@@ -36,12 +36,23 @@ function loadState() {
       quotesImportedAt: saved.quotesImportedAt || "",
       watchlist: Array.isArray(saved.watchlist) ? saved.watchlist : [],
       journal: Array.isArray(saved.journal) ? saved.journal : [],
+      newsIndia: Array.isArray(saved.newsIndia) ? saved.newsIndia : [],
+      newsGlobal: Array.isArray(saved.newsGlobal) ? saved.newsGlobal : [],
+      newsUpdatedAt: saved.newsUpdatedAt || "",
+      chainRows: Array.isArray(saved.chainRows) ? saved.chainRows : [],
+      chainSnapshotTime: saved.chainSnapshotTime || "",
+      chainSource: saved.chainSource || "",
+      chainImportedAt: saved.chainImportedAt || "",
+      chainSpot: saved.chainSpot ?? "",
+      chainVix: saved.chainVix ?? "",
       profile: { ...DEFAULT_PROFILE, ...(saved.profile || {}) }
     };
   } catch (_) {
     return {
       dailyDate: today, dailyPnl: 0, quotes: [], quotesImportedAt: "",
-      watchlist: [], journal: [], profile: { ...DEFAULT_PROFILE }
+      watchlist: [], journal: [], newsIndia: [], newsGlobal: [], newsUpdatedAt: "",
+      chainRows: [], chainSnapshotTime: "", chainSource: "", chainImportedAt: "",
+      chainSpot: "", chainVix: "", profile: { ...DEFAULT_PROFILE }
     };
   }
 }
@@ -101,6 +112,35 @@ function init() {
   byId("exportData").addEventListener("click", exportData);
   byId("clearLocalData").addEventListener("click", clearLocalData);
 
+  byId("refreshNews").addEventListener("click", () => refreshNews(true));
+  byId("newsSearch").addEventListener("input", renderNews);
+  byId("newsRange").addEventListener("change", () => refreshNews(true));
+  document.querySelectorAll("[data-news-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll("[data-news-filter]").forEach(item => item.classList.toggle("active", item === button));
+      renderNews();
+    });
+  });
+  byId("chainCsvFile").addEventListener("change", importOptionChain);
+  byId("analyseChain").addEventListener("click", analyseOptionChain);
+  byId("clearChain").addEventListener("click", clearOptionChain);
+  byId("chainExpiry").addEventListener("change", analyseOptionChain);
+  byId("niftySpot").addEventListener("change", () => { state.chainSpot = byId("niftySpot").value; saveState(); });
+  byId("indiaVix").addEventListener("change", () => { state.chainVix = byId("indiaVix").value; saveState(); });
+  byId("chainSnapshotTime").addEventListener("change", () => { state.chainSnapshotTime = byId("chainSnapshotTime").value; saveState(); });
+  byId("chainSource").addEventListener("change", () => { state.chainSource = byId("chainSource").value; saveState(); });
+
+  restoreChainInputs();
+  renderNews();
+  renderOptionChainStatus();
+  // Auto-refresh news only while the page is open and visible. GDELT requests are spaced to respect its request limits.
+  window.setInterval(() => {
+    const newsOpen = byId("tab-news").classList.contains("active");
+    const visible = document.visibilityState === "visible";
+    const last = state.newsUpdatedAt ? Date.parse(state.newsUpdatedAt) : 0;
+    if (newsOpen && visible && Date.now() - last > 15 * 60 * 1000 && !newsBusy) refreshNews(false);
+  }, 60 * 1000);
+
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
@@ -113,6 +153,11 @@ function switchTab(name) {
     panel.classList.toggle("active", panel.id === "tab-" + name);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (name === "news") {
+    const last = state.newsUpdatedAt ? Date.parse(state.newsUpdatedAt) : 0;
+    if (!state.newsIndia.length && !state.newsGlobal.length && !newsBusy) refreshNews(false);
+    else if (Date.now() - last > 15 * 60 * 1000 && !newsBusy) refreshNews(false);
+  }
 }
 function updateProfileDisplay() {
   const p = state.profile;
