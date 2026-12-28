@@ -1,45 +1,34 @@
-# MyPersonalTradingAI — phone-first starter
+# MyPersonalTradingAI — mobile research dashboard
 
-A static mobile-friendly trading research dashboard scaffold. It is not a broker terminal, live feed, signal service or automated trading system.
+Static, phone-first research utility. It is **not** a live trading terminal, AI prediction engine or broker-connected app.
 
-## Included
-- Mobile-first PWA dashboard.
-- Local daily P&L tracker.
-- Manual option premium risk calculator.
-- CSV quote import from Google Sheets.
-- News and public research source links.
-- Google Sheets GOOGLEFINANCE watchlist template.
-- No ICICI API, broker credentials, API keys or automated orders.
+## Connected features
+- Navigation across Overview, Google Sheets quotes, Options Risk, Watchlist, Trade Journal, News & Sources and Settings.
+- Local settings, daily P&L, watchlist, journal and imported quotes using this browser's local storage.
+- CSV import of GOOGLEFINANCE() results exported from Google Sheets.
+- Premium-risk calculator with allocation, maximum-deployment, per-trade and remaining daily-loss checks.
+- Export / clear local data.
+- PWA service worker and manifest.
 
-## Google Finance limitations
-There is no official public Google Finance developer API. This project uses GOOGLEFINANCE() in Google Sheets. Quotes may be delayed by up to 20 minutes; exchange coverage varies; Google Finance does not provide an options-chain feed. Do not use its prices as a live NIFTY options execution source.
+## Google Finance
+No official public Google Finance developer API is used. The app imports CSV snapshots from Google Sheets formulas. Quotes can be delayed, coverage varies and option-chain data is not supplied. Never use the imported quotes as real-time option execution prices.
 
-## Set up the watchlist
-1. Open the CSV template under google-sheets-bridge.
-2. Import it into a new Google Sheet.
-3. Allow supported GOOGLEFINANCE formulas to calculate.
-4. Download the Quotes sheet as CSV.
-5. Import that CSV in the dashboard's Google Sheets quotes tab.
+## Watchlist and journal
+Watchlist entries and completed-trade records stay in local browser storage. They do not sync across devices. Export a JSON backup from Settings. Journal records calculate BUY-trade net P&L as (exit minus entry) × quantity less charges. Quantity means units, not lots.
 
 ## Privacy
-This public static site contains no personal capital figures or broker credentials. Dashboard settings, daily P&L and imported quotes are saved in browser local storage on the device where you use the app. They are not synced to a server. Anyone with access to the same unlocked browser profile may be able to view them. Do not enter broker passwords, PINs, OTPs, account identifiers, statements or API secrets.
+The GitHub repository and published site are public. No personal capital figures or broker credentials are embedded in the site. Values entered into Settings, the P&L tracker, watchlist, journal and quote import are stored in browser local storage on the current device. Anyone using the same unlocked browser profile may be able to view them. Do not enter broker passwords, PINs, OTPs, account identifiers, API secrets or statements.
 
-## Publish using GitHub Pages
-1. Open repository Settings → Pages.
-2. Under Build and deployment, choose Deploy from a branch.
-3. Select branch main and folder /(root), then click Save.
-4. Wait for GitHub Pages to finish publishing.
-5. Open https://nalini1429.github.io/MyPersonalTradingAI/ in Chrome.
-6. Use Chrome's menu → Add to Home screen.
+## Publish
+GitHub Pages → Settings → Pages → Deploy from a branch → main → /(root) → Save.
+Site: https://nalini1429.github.io/MyPersonalTradingAI/
 
-The website is public. Do not publish personal financial documents or confidential data.
+## Limitations
+- No automated market-news collection or summarisation.
+- No permanent background monitoring or push-alert server.
+- No real-time market feed, option-chain feed or Greeks feed.
+- No AI-generated trade recommendations.
+- No backend database or cloud sync.
+- No broker connection; orders are placed manually in ICICI Direct.
 
-## Current limitations
-- No automatic news crawling.
-- No continuous live market feed.
-- No option chain or option premium feed.
-- No backend, cloud database or background scheduler.
-- No AI prediction engine.
-- No broker connectivity; all orders remain manual in ICICI Direct.
-
-This is a starter dashboard and calculator only. Verify all market data, lot sizes, costs and exchange rules independently.
+Verify all market data, contract details, lot sizes, charges and exchange rules independently.
