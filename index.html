@@ -21,9 +21,10 @@
 <button class="tab active" data-tab="overview">Overview</button>
 <button class="tab" data-tab="quotes">Google Sheets quotes</button>
 <button class="tab" data-tab="options">Options risk</button>
+<button class="tab" data-tab="nifty">NIFTY options engine</button>
 <button class="tab" data-tab="watchlist">Watchlist</button>
 <button class="tab" data-tab="journal">Trade journal</button>
-<button class="tab" data-tab="news">News &amp; sources</button>
+<button class="tab" data-tab="news">News intelligence</button>
 <button class="tab" data-tab="settings">Settings</button>
 </nav>
 <section class="panel active" id="tab-overview">
@@ -68,6 +69,30 @@
 <div class="card result-card" id="riskResult" aria-live="polite"><p class="muted">Enter contract information to calculate risk and reward.</p></div>
 <p class="muted small">Calculation excludes brokerage, taxes, slippage and gaps. A stop order may execute at a worse price during fast markets.</p>
 </section>
+<section class="panel" id="tab-nifty">
+<div class="section-heading"><div><div class="eyebrow">NIFTY 50 DERIVATIVES</div><h2>NIFTY options research engine</h2></div><span class="pill amber">Manual snapshot</span></div>
+<div class="notice warning compact"><strong>No live option-chain feed is connected</strong><p>Import a CSV using the provided template from a source you verify. This engine calculates structure metrics from that snapshot; it does not predict the market or place orders. Do not use delayed data for an intraday entry.</p></div>
+<article class="card"><h3>1 · Snapshot information</h3>
+<div class="form-grid">
+<label>NIFTY spot price (₹)<input id="niftySpot" type="number" min="1" step="0.05" inputmode="decimal" placeholder="Enter current spot"></label>
+<label>India VIX (optional)<input id="indiaVix" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter verified VIX"></label>
+<label>Snapshot date &amp; time (IST)<input id="chainSnapshotTime" type="datetime-local"></label>
+<label>Option-chain source<select id="chainSource"><option value="NSE website download">NSE website download</option><option value="ICICI Direct screen / manual transcription">ICICI Direct screen / manual transcription</option><option value="Other verified source">Other verified source</option></select></label>
+<label class="wide">Expiry<select id="chainExpiry"><option value="">Import option-chain CSV first</option></select></label>
+</div>
+<div class="input-row"><a class="button-link" href="https://raw.githubusercontent.com/nalini1429/MyPersonalTradingAI/main/options-data/NIFTY_Option_Chain_Template.csv" target="_blank" rel="noopener">Download option-chain CSV template ↗</a></div>
+<label class="upload-label">2 · Import option-chain CSV<input id="chainCsvFile" type="file" accept=".csv,text/csv"></label>
+<p id="chainImportStatus" class="status-line" aria-live="polite">No option-chain snapshot imported.</p>
+<div class="news-actions"><button id="analyseChain" class="primary">Analyse selected expiry</button><button id="clearChain" class="ghost">Clear snapshot</button></div>
+</article>
+<div id="chainResults" class="chain-results"><article class="card"><p class="muted">Import a CSV, enter a spot price and snapshot time, then select an expiry to calculate PCR, OI concentrations, ATM strike and estimated max pain.</p></article></div>
+<article class="card"><h3>How to read these metrics</h3><ul class="checklist">
+<li><span class="dot amber"></span>PCR is total put OI divided by total call OI; it is descriptive, not a buy/sell rule.</li>
+<li><span class="dot amber"></span>Largest call OI and put OI are possible resistance/support reference zones, not guaranteed levels.</li>
+<li><span class="dot amber"></span>Max pain is an expiry-payoff calculation using current OI, not a reliable price forecast.</li>
+<li><span class="dot red"></span>OI and volume are a snapshot. They can change rapidly during market hours.</li>
+</ul></article>
+</section>
 <section class="panel" id="tab-watchlist">
 <div class="section-heading"><div><div class="eyebrow">LOCAL RESEARCH LIST</div><h2>Opportunity watchlist</h2></div><span class="pill success">Saved on this device</span></div>
 <article class="card form-grid">
@@ -103,22 +128,34 @@
 <div class="card table-card"><div class="table-head"><h3>Trade history</h3><button id="clearJournal" class="ghost">Clear journal</button></div><div id="journalItems" class="saved-list"><p class="empty">No completed trades recorded.</p></div></div>
 </section>
 <section class="panel" id="tab-news">
-<div class="section-heading"><div><div class="eyebrow">INDIA FIRST · GLOBAL CONTEXT</div><h2>News &amp; research sources</h2></div><span class="pill neutral">External links</span></div>
-<p class="muted">These links open external publishers and official sources. This static dashboard does not automatically crawl, summarise or monitor news in the background.</p>
-<div class="card"><h3>Indian exchanges and regulators</h3><div class="link-list">
+<div class="section-heading"><div><div class="eyebrow">AUTOMATED HEADLINE DISCOVERY</div><h2>News intelligence</h2></div><span class="pill success">GDELT · no key</span></div>
+<div class="notice warning compact"><strong>Research, not a trading signal</strong><p>Headlines are retrieved from GDELT's monitored online sources. The app classifies them using simple keyword rules; this is not AI fact-checking or sentiment analysis. Open the original article and confirm the event date before acting.</p></div>
+<article class="card news-controls">
+<div class="form-grid">
+<label>News period<select id="newsRange"><option value="1d">Last 24 hours</option><option value="3d" selected>Last 3 days</option><option value="7d">Last 7 days</option></select></label>
+<label>Filter headlines<input id="newsSearch" placeholder="Search company, sector or keyword"></label>
+</div>
+<div class="news-actions"><button id="refreshNews" class="primary">Refresh news now</button><span class="muted small" id="newsStatus" aria-live="polite">News has not been refreshed yet.</span></div>
+<div class="metric-row"><span>Last successful refresh</span><strong id="newsUpdatedAt">Not available</strong></div>
+<p class="tiny">Refreshes India and global queries in sequence to respect GDELT request limits. Auto-refresh runs every 15 minutes only while this page is open and visible.</p>
+</article>
+<div class="news-filters" role="group" aria-label="News categories"><button class="tab active" data-news-filter="all">All</button><button class="tab" data-news-filter="india">India first</button><button class="tab" data-news-filter="global">Global impact</button></div>
+<div id="newsResults" class="news-list"><article class="card"><p class="muted">Tap Refresh news now to retrieve recent headlines.</p></article></div>
+<div class="card"><h3>Official Indian sources</h3><div class="link-list">
 <a href="https://www.nseindia.com/option-chain" target="_blank" rel="noopener">NSE option chain ↗</a>
-<a href="https://www.nseindia.com/companies-listing/corporate-filings-announcements" target="_blank" rel="noopener">NSE corporate announcements ↗</a>
+<a href="https://www.nseindia.in/static/rss-feed" target="_blank" rel="noopener">NSE official RSS feed directory ↗</a>
+<a href="https://archives.nseindia.com/content/RSS/Online_announcements.xml" target="_blank" rel="noopener">NSE corporate announcements RSS ↗</a>
 <a href="https://www.bseindia.com/corporates/ann.html" target="_blank" rel="noopener">BSE corporate announcements ↗</a>
 <a href="https://www.rbi.org.in/" target="_blank" rel="noopener">Reserve Bank of India ↗</a>
 <a href="https://www.sebi.gov.in/" target="_blank" rel="noopener">SEBI ↗</a>
-<a href="https://pib.gov.in/" target="_blank" rel="noopener">Press Information Bureau ↗</a></div></div>
-<div class="card"><h3>Financial news and global context</h3><div class="link-list">
+<a href="https://pib.gov.in/" target="_blank" rel="noopener">Press Information Bureau ↗</a>
+</div></div>
+<div class="card"><h3>Global sources</h3><div class="link-list">
+<a href="https://www.reuters.com/markets/" target="_blank" rel="noopener">Reuters Markets ↗</a>
 <a href="https://www.moneycontrol.com/" target="_blank" rel="noopener">Moneycontrol ↗</a>
 <a href="https://www.business-standard.com/markets" target="_blank" rel="noopener">Business Standard Markets ↗</a>
-<a href="https://www.reuters.com/markets/" target="_blank" rel="noopener">Reuters Markets ↗</a>
-<a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">GDELT global news project ↗</a>
-<a href="https://www.google.com/finance/" target="_blank" rel="noopener">Google Finance ↗</a></div></div>
-<article class="card"><h3>News verification checklist</h3><ul class="checklist"><li><span class="dot amber"></span>Check publication time and actual event date.</li><li><span class="dot amber"></span>Prefer exchange filings and original company releases.</li><li><span class="dot amber"></span>Separate confirmed facts from opinion and rumours.</li><li><span class="dot amber"></span>Check if the news is already reflected in price.</li></ul></article>
+<a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">GDELT Project ↗</a>
+</div></div>
 </section>
 <section class="panel" id="tab-settings">
 <div class="section-heading"><div><div class="eyebrow">PRIVATE TO THIS BROWSER</div><h2>Trading settings</h2></div><span class="pill success">Local only</span></div>
