@@ -459,4 +459,308 @@ function clearLocalData() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
   location.reload();
 }
+
+let newsBusy = false;
+const INDIA_NEWS_QUERY = '(NIFTY OR Sensex OR "Indian stock market" OR "Indian equities" OR NSE OR BSE OR RBI OR SEBI OR "corporate earnings" OR "FII flows")';
+const GLOBAL_NEWS_QUERY = '("Federal Reserve" OR "US stock market" OR "Asian markets" OR "European markets" OR "global markets" OR "crude oil" OR "Brent crude" OR "USD INR" OR "dollar index" OR tariffs OR geopolitics)';
+function wait(ms) { return new Promise(resolve => window.setTimeout(resolve, ms)); }
+function gdeltDate(value) {
+  if (!value) return null;
+  const text = String(value);
+  const isoLike = text.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z?$/, "$1-$2-$3T$4:$5:$6Z");
+  const date = new Date(isoLike);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+function headlineHint(title) {
+  const value = String(title || "").toLowerCase();
+  const positive = /(surge|rally|rises|rise|gains|gain|beats estimates|profit jumps|record high|order win|approval|upgrade|inflows|growth|strong demand|expansion)/.test(value);
+  const negative = /(crash|falls|fall|drops|drop|decline|loss widens|misses estimates|downgrade|probe|fraud|penalty|ban|default|outflow|war|sanction|selloff)/.test(value);
+  if (positive && !negative) return "Positive wording";
+  if (negative && !positive) return "Negative wording";
+  return "Mixed / unclear";
+}
+function normaliseArticle(article, region) {
+  const title = String(article.title || "").trim();
+  const url = String(article.url || "");
+  if (!title || !/^https?:\/\//i.test(url)) return null;
+  const published = gdeltDate(article.seendate);
+  return {
+    title, url, domain: String(article.domain || new URL(url).hostname),
+    sourceCountry: String(article.sourcecountry || "Unknown"),
+    language: String(article.language || "Unknown"),
+    seenAt: published ? published.toISOString() : "",
+    region, hint: headlineHint(title)
+  };
+}
+async function fetchGdeltArticles(query, timespan) {
+  const url = new URL("https://api.gdeltproject.org/api/v2/doc/doc");
+  url.searchParams.set("query", query);
+  url.searchParams.set("mode", "ArtList");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("maxrecords", "40");
+  url.searchParams.set("sort", "DateDesc");
+  url.searchParams.set("timespan", timespan);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(url.toString(), { method: "GET", mode: "cors", cache: "no-store", signal: controller.signal });
+    if (!response.ok) throw new Error("GDELT returned HTTP " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data.articles)) {
+      throw new Error(data.error || "No article list was returned by GDELT.");
+    }
+    return data.articles.map(item => normaliseArticle(item, "")).filter(Boolean);
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+async function refreshNews(manual) {
+  if (newsBusy) return;
+  newsBusy = true;
+  const button = byId("refreshNews");
+  const status = byId("newsStatus");
+  button.disabled = true;
+  button.textContent = "Refreshing…";
+  status.textContent = "Fetching India-focused headlines…";
+  status.classList.remove("danger");
+  let indiaOk = false, globalOk = false, errors = [];
+  const range = byId("newsRange").value || "3d";
+  try {
+    const india = await fetchGdeltArticles(INDIA_NEWS_QUERY, range);
+    state.newsIndia = india.map(item => ({ ...item, region: "india" }));
+    indiaOk = true;
+    renderNews();
+  } catch (error) {
+    errors.push("India: " + error.message);
+  }
+  status.textContent = indiaOk ? "India news loaded. Checking global market drivers…" : "India news source unavailable. Checking global headlines…";
+  try {
+    // GDELT asks clients to avoid rapid repeated requests; keep more than five seconds between requests.
+    await wait(6200);
+    const global = await fetchGdeltArticles(GLOBAL_NEWS_QUERY, range);
+    state.newsGlobal = global.map(item => ({ ...item, region: "global" }));
+    globalOk = true;
+  } catch (error) {
+    errors.push("Global: " + error.message);
+  }
+  if (indiaOk || globalOk) {
+    state.newsUpdatedAt = new Date().toISOString();
+    saveState();
+    byId("newsUpdatedAt").textContent = new Date(state.newsUpdatedAt).toLocaleString("en-IN");
+  }
+  renderNews();
+  if (indiaOk && globalOk) {
+    status.textContent = "Updated " + state.newsIndia.length + " India and " + state.newsGlobal.length + " global headlines. Check original sources for event dates and facts.";
+  } else if (indiaOk || globalOk) {
+    status.textContent = "Partial update. " + errors.join(" · ");
+    status.classList.add("danger");
+  } else {
+    status.textContent = "News refresh failed. Check your connection and try again. " + errors.join(" · ");
+    status.classList.add("danger");
+  }
+  button.disabled = false;
+  button.textContent = "Refresh news now";
+  newsBusy = false;
+}
+function renderNews() {
+  const target = byId("newsResults");
+  if (!target) return;
+  const filter = document.querySelector("[data-news-filter].active")?.dataset.newsFilter || "all";
+  const term = (byId("newsSearch")?.value || "").trim().toLowerCase();
+  const groups = [];
+  if (filter === "all" || filter === "india") groups.push({ title: "India-first market headlines", items: state.newsIndia });
+  if (filter === "all" || filter === "global") groups.push({ title: "Global developments that may affect India", items: state.newsGlobal });
+  const sections = groups.map(group => {
+    const items = group.items.filter(item => !term || (item.title + " " + item.domain).toLowerCase().includes(term));
+    const unique = [];
+    const seen = new Set();
+    items.forEach(item => {
+      const key = item.url || item.title;
+      if (!seen.has(key)) { seen.add(key); unique.push(item); }
+    });
+    const cards = unique.slice(0, 35).map(item => {
+      const date = item.seenAt ? new Date(item.seenAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "Publication time not supplied";
+      return '<article class="news-card"><div class="news-card-top"><span class="pill ' +
+        (item.region === "india" ? "success" : "neutral") + '">' + (item.region === "india" ? "INDIA" : "GLOBAL") +
+        '</span><span class="muted tiny">' + escapeHtml(date) + '</span></div><a class="news-title" href="' +
+        escapeHtml(item.url) + '" target="_blank" rel="noopener">' + escapeHtml(item.title) + '</a><div class="news-meta">' +
+        escapeHtml(item.domain) + ' · ' + escapeHtml(item.sourceCountry) + ' · ' + escapeHtml(item.language) +
+        '</div><div class="news-card-bottom"><span class="tone-hint">' + escapeHtml(item.hint) +
+        '</span><a href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener">Open original ↗</a></div></article>';
+    }).join("");
+    return '<section class="news-group"><h3>' + group.title + ' <span class="muted small">(' + unique.length + ')</span></h3>' +
+      (cards || '<p class="empty">No matching headlines in this group. Refresh or change the search.</p>') + '</section>';
+  }).join("");
+  target.innerHTML = sections || '<p class="empty">No news available. Tap Refresh news now.</p>';
+  if (state.newsUpdatedAt) byId("newsUpdatedAt").textContent = new Date(state.newsUpdatedAt).toLocaleString("en-IN");
+}
+function restoreChainInputs() {
+  byId("niftySpot").value = state.chainSpot || "";
+  byId("indiaVix").value = state.chainVix || "";
+  byId("chainSnapshotTime").value = state.chainSnapshotTime || "";
+  if (state.chainSource) byId("chainSource").value = state.chainSource;
+  if (state.chainRows.length) populateExpiryOptions();
+}
+function numericCell(value) {
+  if (value === null || value === undefined || value === "") return 0;
+  const parsed = Number(String(value).replace(/,/g, "").replace(/%/g, "").trim());
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+function headerIndex(headers, aliases) {
+  return headers.findIndex(header => aliases.includes(header));
+}
+function importOptionChain(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  file.text().then(text => {
+    const rows = parseCsv(text);
+    if (rows.length < 2) throw new Error("Option-chain CSV has no data rows.");
+    const headers = rows[0].map(value => value.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
+    const columns = {
+      expiry: headerIndex(headers, ["expiry", "expirydate"]),
+      strike: headerIndex(headers, ["strike", "strikeprice", "strikepr"]),
+      ceLtp: headerIndex(headers, ["celtp", "callltp", "calllastprice", "celastprice"]),
+      ceOi: headerIndex(headers, ["ceoi", "calloi", "callopeninterest", "callopenint"]),
+      ceChangeOi: headerIndex(headers, ["cechangeoi", "callchangeoi", "callchangeinopeninterest"]),
+      ceVolume: headerIndex(headers, ["cevolume", "callvolume", "callvol"]),
+      ceIv: headerIndex(headers, ["ceiv", "calliv", "callimpliedvolatility"]),
+      peLtp: headerIndex(headers, ["peltp", "putltp", "putlastprice", "pelastprice"]),
+      peOi: headerIndex(headers, ["peoi", "putoi", "putopeninterest", "putopenint"]),
+      peChangeOi: headerIndex(headers, ["pechangeoi", "putchangeoi", "putchangeinopeninterest"]),
+      peVolume: headerIndex(headers, ["pevolume", "putvolume", "putvol"]),
+      peIv: headerIndex(headers, ["peiv", "putiv", "putimpliedvolatility"])
+    };
+    if (columns.strike < 0 || columns.ceOi < 0 || columns.peOi < 0) {
+      throw new Error("Required columns missing. Use the supplied template with strike, ce_oi and pe_oi.");
+    }
+    const imported = rows.slice(1).map(row => ({
+      expiry: columns.expiry >= 0 ? String(row[columns.expiry] || "").trim() : "Expiry not specified",
+      strike: numericCell(row[columns.strike]),
+      ceLtp: columns.ceLtp >= 0 ? numericCell(row[columns.ceLtp]) : 0,
+      ceOi: numericCell(row[columns.ceOi]),
+      ceChangeOi: columns.ceChangeOi >= 0 ? numericCell(row[columns.ceChangeOi]) : 0,
+      ceVolume: columns.ceVolume >= 0 ? numericCell(row[columns.ceVolume]) : 0,
+      ceIv: columns.ceIv >= 0 ? numericCell(row[columns.ceIv]) : 0,
+      peLtp: columns.peLtp >= 0 ? numericCell(row[columns.peLtp]) : 0,
+      peOi: numericCell(row[columns.peOi]),
+      peChangeOi: columns.peChangeOi >= 0 ? numericCell(row[columns.peChangeOi]) : 0,
+      peVolume: columns.peVolume >= 0 ? numericCell(row[columns.peVolume]) : 0,
+      peIv: columns.peIv >= 0 ? numericCell(row[columns.peIv]) : 0
+    })).filter(row => row.strike > 0);
+    if (!imported.length) throw new Error("No valid strike rows found.");
+    state.chainRows = imported.sort((a, b) => a.strike - b.strike);
+    state.chainImportedAt = new Date().toISOString();
+    state.chainSnapshotTime = byId("chainSnapshotTime").value || "";
+    state.chainSource = byId("chainSource").value;
+    saveState();
+    populateExpiryOptions();
+    byId("chainImportStatus").textContent = "Imported " + imported.length + " strike rows. Enter the source snapshot time and NIFTY spot before analysis.";
+    byId("chainImportStatus").classList.remove("danger");
+    byId("chainResults").innerHTML = '<article class="card"><p class="muted">CSV loaded. Select the expiry, enter the spot and snapshot time, then tap Analyse selected expiry.</p></article>';
+  }).catch(error => {
+    byId("chainImportStatus").textContent = error.message || "Could not import this CSV.";
+    byId("chainImportStatus").classList.add("danger");
+  });
+}
+function populateExpiryOptions() {
+  const select = byId("chainExpiry");
+  const oldValue = select.value;
+  const expiries = [...new Set(state.chainRows.map(row => row.expiry || "Expiry not specified"))];
+  select.innerHTML = expiries.map(expiry => '<option value="' + escapeHtml(expiry) + '">' + escapeHtml(expiry) + '</option>').join("");
+  if (expiries.includes(oldValue)) select.value = oldValue;
+}
+function renderOptionChainStatus() {
+  if (!state.chainRows.length) {
+    byId("chainImportStatus").textContent = "No option-chain snapshot imported.";
+    return;
+  }
+  byId("chainImportStatus").textContent = "Saved snapshot: " + state.chainRows.length +
+    " strike rows. Imported " + (state.chainImportedAt ? new Date(state.chainImportedAt).toLocaleString("en-IN") : "time unknown") + ".";
+}
+function analyseOptionChain() {
+  const spot = Number(byId("niftySpot").value);
+  const snapshotValue = byId("chainSnapshotTime").value;
+  const expiry = byId("chainExpiry").value;
+  const result = byId("chainResults");
+  if (!state.chainRows.length) {
+    result.innerHTML = '<article class="card"><p class="status-line danger">Import an option-chain CSV first.</p></article>';
+    return;
+  }
+  if (!(spot > 0) || !snapshotValue || !expiry) {
+    result.innerHTML = '<article class="card"><p class="status-line danger">Enter NIFTY spot, the source snapshot date/time in IST and select an expiry.</p></article>';
+    return;
+  }
+  const snapshot = new Date(snapshotValue);
+  const ageMinutes = (Date.now() - snapshot.getTime()) / 60000;
+  if (!Number.isFinite(snapshot.getTime()) || ageMinutes < -2) {
+    result.innerHTML = '<article class="card"><p class="status-line danger">Snapshot timestamp is invalid or appears to be in the future.</p></article>';
+    return;
+  }
+  const rows = state.chainRows.filter(row => row.expiry === expiry);
+  if (!rows.length) {
+    result.innerHTML = '<article class="card"><p class="status-line danger">No rows found for the selected expiry.</p></article>';
+    return;
+  }
+  const callOi = rows.reduce((sum, row) => sum + row.ceOi, 0);
+  const putOi = rows.reduce((sum, row) => sum + row.peOi, 0);
+  const pcr = callOi > 0 ? putOi / callOi : null;
+  const callWall = rows.reduce((best, row) => !best || row.ceOi > best.ceOi ? row : best, null);
+  const putWall = rows.reduce((best, row) => !best || row.peOi > best.peOi ? row : best, null);
+  const atm = rows.reduce((best, row) => !best || Math.abs(row.strike - spot) < Math.abs(best.strike - spot) ? row : best, null);
+  const pain = rows.map(settlement => {
+    const callPayoff = rows.reduce((sum, row) => sum + Math.max(0, settlement.strike - row.strike) * row.ceOi, 0);
+    const putPayoff = rows.reduce((sum, row) => sum + Math.max(0, row.strike - settlement.strike) * row.peOi, 0);
+    return { strike: settlement.strike, payout: callPayoff + putPayoff };
+  }).reduce((best, item) => !best || item.payout < best.payout ? item : best, null);
+  const totalCeVolume = rows.reduce((sum, row) => sum + row.ceVolume, 0);
+  const totalPeVolume = rows.reduce((sum, row) => sum + row.peVolume, 0);
+  const ageLabel = ageMinutes <= 5 ? "User-declared time is within 5 minutes" :
+    "STALE SNAPSHOT — " + Math.round(ageMinutes) + " minutes old";
+  const fresh = ageMinutes <= 5;
+  const shown = rows.slice().sort((a, b) => Math.abs(a.strike - spot) - Math.abs(b.strike - spot)).slice(0, 11).sort((a, b) => a.strike - b.strike);
+  const fmt = value => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const table = shown.map(row => '<tr><td>' + fmt(row.strike) + '</td><td>' + fmt(row.ceOi) +
+    '</td><td>' + fmt(row.ceChangeOi) + '</td><td>' + fmt(row.ceLtp) +
+    '</td><td>' + fmt(row.peLtp) + '</td><td>' + fmt(row.peChangeOi) +
+    '</td><td>' + fmt(row.peOi) + '</td></tr>').join("");
+  result.innerHTML =
+    '<div class="notice ' + (fresh ? "success" : "warning") + ' compact"><strong>' +
+    (fresh ? "Snapshot timestamp check: " : "Old data warning: ") + escapeHtml(ageLabel) +
+    '</strong><p>Source: ' + escapeHtml(byId("chainSource").value) + '. Imported ' +
+    (state.chainImportedAt ? new Date(state.chainImportedAt).toLocaleString("en-IN") : "import time unknown") +
+    '. Timestamp is user-entered and has not been independently verified against the exchange.</p></div>' +
+    '<div class="chain-kpis">' +
+    '<article class="kpi"><span>Put / Call OI ratio</span><strong>' + (pcr === null ? "N/A" : pcr.toFixed(2)) + '</strong></article>' +
+    '<article class="kpi"><span>Estimated max pain</span><strong>' + fmt(pain.strike) + '</strong></article>' +
+    '<article class="kpi"><span>Largest call OI</span><strong>' + fmt(callWall.strike) + '</strong></article>' +
+    '<article class="kpi"><span>Largest put OI</span><strong>' + fmt(putWall.strike) + '</strong></article></div>' +
+    '<article class="card"><h3>Expiry structure</h3>' +
+    '<div class="metric-row"><span>Underlying spot (manual)</span><strong>' + money(spot) + '</strong></div>' +
+    '<div class="metric-row"><span>Nearest ATM strike</span><strong>' + fmt(atm.strike) + '</strong></div>' +
+    '<div class="metric-row"><span>Potential call OI resistance reference</span><strong>' + fmt(callWall.strike) + ' · ' + fmt(callWall.ceOi) + ' OI</strong></div>' +
+    '<div class="metric-row"><span>Potential put OI support reference</span><strong>' + fmt(putWall.strike) + ' · ' + fmt(putWall.peOi) + ' OI</strong></div>' +
+    '<div class="metric-row"><span>Total CE / PE volume</span><strong>' + fmt(totalCeVolume) + ' / ' + fmt(totalPeVolume) + '</strong></div>' +
+    '<div class="metric-row"><span>India VIX (manual)</span><strong>' + (byId("indiaVix").value ? fmt(byId("indiaVix").value) : "Not supplied") + '</strong></div>' +
+    '<p class="muted small">These OI zones are descriptive references, not guaranteed support/resistance. Max pain uses current OI as a static payoff snapshot; it is not a forecast.</p></article>' +
+    '<article class="card table-card"><h3>Strikes nearest to ATM</h3><div class="table-wrap"><table><thead><tr><th>Strike</th><th>CE OI</th><th>CE ΔOI</th><th>CE LTP</th><th>PE LTP</th><th>PE ΔOI</th><th>PE OI</th></tr></thead><tbody>' +
+    table + '</tbody></table></div></article>';
+}
+function clearOptionChain() {
+  if (!confirm("Clear the imported NIFTY option-chain snapshot from this device?")) return;
+  state.chainRows = [];
+  state.chainSnapshotTime = "";
+  state.chainImportedAt = "";
+  state.chainSource = "";
+  state.chainSpot = "";
+  state.chainVix = "";
+  saveState();
+  byId("chainCsvFile").value = "";
+  byId("chainSnapshotTime").value = "";
+  byId("niftySpot").value = "";
+  byId("indiaVix").value = "";
+  byId("chainExpiry").innerHTML = '<option value="">Import option-chain CSV first</option>';
+  byId("chainImportStatus").textContent = "Option-chain snapshot cleared.";
+  byId("chainResults").innerHTML = '<article class="card"><p class="muted">No option-chain snapshot imported.</p></article>';
+}
+
 init();
