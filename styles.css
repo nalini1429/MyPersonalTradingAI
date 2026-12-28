@@ -20,3 +20,6 @@
 .upload-label{margin-top:14px}
 .saved-grid span{overflow-wrap:anywhere}
 @media(min-width:650px){.chain-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.news-card{padding:16px}}
+
+/* Technical-analysis workspace */
+.ta-card{min-width:0}.ta-card .metric-row strong{font-variant-numeric:tabular-nums}.ta-note{font-size:11px;color:var(--muted);margin-top:8px}
