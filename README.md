@@ -8,8 +8,11 @@ A static, phone-first research tool. It is **not** a broker terminal, a guarante
 - Google Sheets quote CSV import.
 - Manual option premium risk calculator.
 - GDELT DOC news discovery for India-related and global market headlines.
-- NIFTY option-chain CSV import and snapshot analysis: PCR, largest call/put OI strikes, nearest ATM, volume totals and estimated max pain.\n- OHLC CSV technical-analysis workspace: SMA 20/50, EMA 20/50, RSI 14, MACD and ATR 14.
-- PWA service worker and manifest.
+- NIFTY option-chain CSV import and snapshot analysis: PCR, largest call/put OI strikes, nearest ATM, volume totals and estimated max pain.
+- OHLC CSV technical-analysis workspace: SMA 20/50, EMA 20/50, RSI 14, MACD with signal line, ATR 14, period VWAP when volume is supplied, 20-candle support/resistance and Bollinger Bands.
+
+## Technical analysis workspace
+Import an OHLC CSV with date, open, high, low and close columns; volume is optional. The parser checks dates and candle ranges, ignores invalid rows, rejects duplicate timestamps and requires at least 30 valid candles (60+ recommended for the full indicator set). The VWAP shown is calculated over the entire imported file, not a session-reset intraday VWAP. Support/resistance are the lowest low and highest high in the last 20 imported candles. Bollinger Bands use a 20-candle simple average and two population standard deviations. Indicator values describe the imported data only and are not trading instructions. File contents, source and timestamps are not independently verified.
 
 ## News intelligence
 The News tab queries the free GDELT DOC 2.0 API directly from the browser (no API key). It searches India-related market headlines first and global market drivers second. The requests are spaced to avoid rapid repeat calls. When the dashboard is open and the News tab is selected, it checks for a refresh every 15 minutes; background refresh is not guaranteed when the browser is closed or suspended.
